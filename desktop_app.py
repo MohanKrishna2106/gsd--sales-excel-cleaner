@@ -2,6 +2,9 @@ import os
 import sys
 import webview
 
+# Enable native Save As download dialogs inside the Windows WebView2 window
+webview.settings["ALLOW_DOWNLOADS"] = True
+
 
 def resource_path(filename):
   base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
