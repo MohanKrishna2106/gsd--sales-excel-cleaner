@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Excel Cleaner & Standardization Studio</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS Community Edition via CDN (Apache-2.0 Open-Source, 100% Client-Side) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js via CDN (MIT Open-Source, 100% Client-Side Interactive Visuals) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    /* Subtle custom scrollbars for wide data tables */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Application Bar -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Sales Excel Cleaner &amp; Standardization Studio</h1>
+          <p class="text-xs text-slate-400">100% Client-Side &bull; Zero-Cost Offline Engine &bull; Day-First Dates &amp; FX Normalization</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnLoadSample" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition">
+          Load Sample Messy Q3 Data
+        </button>
+        <button id="btnDownloadFiltered" type="button" disabled class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          Export Filtered (.xlsx)
+        </button>
+        <button id="btnDownloadExcel" type="button" disabled class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Download Cleaned (.xlsx)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Notification Banner -->
+  <div id="toastBanner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div id="toastBox" class="rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between shadow-sm border">
+      <span id="toastMessage"></span>
+      <button type="button" onclick="document.getElementById('toastBanner').classList.add('hidden')" class="ml-4 text-xs font-semibold underline opacity-80 hover:opacity-100">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+    <!-- Upload & Cleaning Rules Panel -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- File Dropzone -->
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-1">1. Import Messy Excel / CSV</h2>
+          <p class="text-xs text-slate-500 mb-3">Files stay 100% locally in your browser—nothing is ever uploaded to any server.</p>
+        </div>
+
+        <label id="dropZone" for="fileInput" class="border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center min-h-[150px]">
+          <div class="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-2.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">Drop your <span class="text-blue-600">.xlsx</span>, <span class="text-blue-600">.xls</span>, or <span class="text-blue-600">.csv</span> file here</p>
+          <p id="fileNameLabel" class="text-xs text-slate-500 mt-1">or click to browse from your PC</p>
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Configurable Rules -->
+      <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">2. Deterministic Cleaning &amp; FX Rules</h2>
+            <button id="btnReprocess" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition">
+              Re-apply Rules
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">Pre-configured to match your regional sales export standards.</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <label for="fxRateInput" class="block text-xs font-semibold text-slate-700 mb-1">USD &rarr; AED FX Rate</label>
+              <input id="fxRateInput" type="number" step="0.0001" value="3.6725" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <label for="defaultCurrencySelect" class="block text-xs font-semibold text-slate-700 mb-1">Unlabeled Currency</label>
+              <select id="defaultCurrencySelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="AED" selected>Default to AED</option>
+                <option value="USD">Default to USD</option>
+              </select>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <label for="dateOrderSelect" class="block text-xs font-semibold text-slate-700 mb-1">Ambiguous Date Order</label>
+              <select id="dateOrderSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="DMY" selected>Day before Month (DD/MM)</option>
+                <option value="MDY">Month before Day (MM/DD)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
+            <input id="chkDropSubtotals" type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            Drop Subtotals &amp; Repeated Headers
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
+            <input id="chkDropExactDupes" type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            Drop Exact Duplicate Rows
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
+            <input id="chkFixSwapped" type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            Auto-Fix Swapped Amount/Notes
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Clean Deals</p>
+        <p id="kpiCleanDeals" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        <p id="kpiRowsRemoved" class="text-xs text-slate-500 mt-1">0 noisy/duplicate rows removed</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Pipeline (AED)</p>
+        <p id="kpiTotalPipeline" class="text-2xl font-bold text-slate-900 mt-1">0.00</p>
+        <p class="text-xs text-slate-500 mt-1">All standardized deals</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Won Revenue (AED)</p>
+        <p id="kpiWonRevenue" class="text-2xl font-bold text-emerald-600 mt-1">0.00</p>
+        <p id="kpiWonDealsSub" class="text-xs text-slate-500 mt-1">0 won deals closed</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Win Rate</p>
+        <p id="kpiWinRate" class="text-2xl font-bold text-slate-900 mt-1">0.0%</p>
+        <p id="kpiRepairsSub" class="text-xs text-slate-500 mt-1">0 swapped columns repaired</p>
+      </div>
+    </section>
+
+    <!-- Month-Reactive Visuals Section -->
+    <section id="visualsSection" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-blue-600/30 border border-blue-400/30 flex items-center justify-center text-blue-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold tracking-tight flex items-center gap-2">
+              Monthly Deal Visuals
+              <span id="visualScopeBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-600 text-white">All Months &bull; 0 Deals</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">Select a month to inspect Won vs. Lost vs. Open deals &bull; Click any status bar/slice to filter the table</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="visualMonthQuickSelect" class="text-xs font-medium text-slate-300 hidden sm:inline">Month:</label>
+          <select id="visualMonthQuickSelect" class="rounded-lg bg-slate-800 border border-slate-700 text-white px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">All Months</option>
+          </select>
+          <button id="btnToggleVisuals" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+            Hide Charts
+          </button>
+        </div>
+      </div>
+
+      <div id="visualsBody" class="p-5 bg-slate-50/60">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Chart 1: Deal Status Breakdown (AED Value) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Deal Value by Status</h3>
+              <span id="chartStatusSubtitle" class="text-[11px] font-medium text-slate-500">All Months</span>
+            </div>
+            <div class="relative h-52 w-full flex-1">
+              <canvas id="chartStatusValue"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 2: Deal Count by Status (Won vs Lost vs Pending) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Deal Count by Status</h3>
+              <span class="text-[11px] font-medium text-slate-500">Click to filter</span>
+            </div>
+            <div class="relative h-52 w-full flex-1">
+              <canvas id="chartStatusCount"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 3: Sales Rep Performance (Won vs Lost AED) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Sales Rep (Won vs Lost)</h3>
+              <span class="text-[11px] font-medium text-slate-500">AED</span>
+            </div>
+            <div class="relative h-52 w-full flex-1">
+              <canvas id="chartRepPerformance"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 4: Product Revenue Breakdown -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Product Revenue (AED)</h3>
+              <span class="text-[11px] font-medium text-slate-500">Won vs Open</span>
+            </div>
+            <div class="relative h-52 w-full flex-1">
+              <canvas id="chartProductRevenue"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Data & Audit Tabs Panel -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Tab Navigation + Quick Status Pills -->
+      <div class="border-b border-slate-200 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+        <nav class="flex space-x-1 sm:space-x-2 -mb-px" aria-label="Tabs">
+          <button type="button" data-tab="cleaned" class="tab-btn active-tab border-b-2 border-blue-600 text-blue-600 py-3.5 px-3 text-xs sm:text-sm font-semibold transition">
+            Cleaned Data (<span id="tabCountCleaned">0</span>)
+          </button>
+          <button type="button" data-tab="summary" class="tab-btn border-b-2 border-transparent text-slate-600 hover:text-slate-900 py-3.5 px-3 text-xs sm:text-sm font-semibold transition">
+            Summary Breakdown
+          </button>
+          <button type="button" data-tab="audit" class="tab-btn border-b-2 border-transparent text-slate-600 hover:text-slate-900 py-3.5 px-3 text-xs sm:text-sm font-semibold transition">
+            Cleaning Audit Log (<span id="tabCountAudit">0</span>)
+          </button>
+        </nav>
+
+        <!-- Quick Status Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 py-2">
+          <span class="text-[11px] font-semibold text-slate-500 mr-1">Status:</span>
+          <button type="button" data-status-pill="ALL" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white transition">All</button>
+          <button type="button" data-status-pill="Won" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">Won</button>
+          <button type="button" data-status-pill="Lost" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Lost</button>
+          <button type="button" data-status-pill="Pending" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition">Pending</button>
+          <button type="button" data-status-pill="In Progress" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition">In Progress</button>
+          <button type="button" data-status-pill="Open" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition">Open</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: CLEANED DATA TABLE -->
+      <div id="panel-cleaned" class="tab-panel">
+        <!-- Multi-Column Filter Bar + Real-Time Filtered Totals Strip -->
+        <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            <div>
+              <label for="filterMonth" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Month</label>
+              <select id="filterMonth" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Months</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filterStatus" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+              <select id="filterStatus" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Statuses</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filterRep" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sales Rep</label>
+              <select id="filterRep" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Reps</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filterProduct" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Product</label>
+              <select id="filterProduct" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Products</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filterCustomer" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer</label>
+              <select id="filterCustomer" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Customers</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filterCurrency" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Currency</label>
+              <select id="filterCurrency" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">All Currencies</option>
+                <option value="AED">AED Only</option>
+                <option value="USD">USD Only</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="searchInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search &amp; Reset</label>
+              <div class="flex items-center gap-1.5">
+                <input id="searchInput" type="text" placeholder="Search notes, deal..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button id="btnResetFilters" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Filtered Summary Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-blue-200 rounded-xl px-4 py-2.5 shadow-2xs">
+            <div class="flex flex-wrap items-center gap-4 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-500 font-medium">Showing:</span>
+                <span id="filteredCountBadge" class="font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">0 of 0 deals</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-500 font-medium">Units:</span>
+                <span id="filteredUnitsBadge" class="font-mono font-bold text-slate-800">0</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-emerald-700 font-medium">Won in View:</span>
+                <span id="filteredWonBadge" class="font-mono font-bold text-emerald-700">0.00 AED</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-rose-700 font-medium">Lost in View:</span>
+                <span id="filteredLostBadge" class="font-mono font-bold text-rose-700">0.00 AED</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3.5 py-1.5 rounded-lg">
+              <span class="text-xs font-semibold text-blue-900 uppercase tracking-wider">Filtered Total Amount:</span>
+              <span id="filteredTotalAmountAed" class="text-base font-extrabold font-mono text-blue-700">0.00 AED</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clean Data Table with Dark Navy Sticky Header & Sticky Total Footer -->
+        <div class="overflow-x-auto max-h-[540px]">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-900 text-white sticky top-0 z-10 select-none">
+              <tr>
+                <th class="px-3 py-3 text-left font-semibold uppercase tracking-wider w-12">#</th>
+                <th data-sort="date" class="sortable-th px-3 py-3 text-left font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center gap-1">
+                    <span>Date</span>
+                    <span class="sort-indicator text-blue-400 text-[10px]">▲</span>
+                  </div>
+                </th>
+                <th data-sort="customer" class="sortable-th px-3 py-3 text-left font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center gap-1">
+                    <span>Customer</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th data-sort="rep" class="sortable-th px-3 py-3 text-left font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center gap-1">
+                    <span>Sales Rep</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th data-sort="product" class="sortable-th px-3 py-3 text-left font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center gap-1">
+                    <span>Product</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th data-sort="qty" class="sortable-th px-3 py-3 text-right font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center justify-end gap-1">
+                    <span>Qty</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th data-sort="origAmount" class="sortable-th px-3 py-3 text-right font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center justify-end gap-1">
+                    <span>Orig. Amount</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th data-sort="currency" class="sortable-th px-3 py-3 text-center font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center justify-center gap-1">
+                    <span>Curr.</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th class="px-3 py-3 text-right font-semibold uppercase tracking-wider whitespace-nowrap">FX Rate</th>
+                <th data-sort="amountAed" class="sortable-th px-3 py-3 text-right font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center justify-end gap-1">
+                    <span>Amount (AED)</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th data-sort="status" class="sortable-th px-3 py-3 text-center font-semibold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition whitespace-nowrap">
+                  <div class="flex items-center justify-center gap-1">
+                    <span>Status</span>
+                    <span class="sort-indicator text-slate-500 text-[10px]">⇅</span>
+                  </div>
+                </th>
+                <th class="px-3 py-3 text-left font-semibold uppercase tracking-wider">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="cleanedTableBody" class="divide-y divide-slate-100 bg-white">
+              <tr>
+                <td colspan="12" class="px-6 py-12 text-center text-slate-400">
+                  Upload an Excel/CSV file above or click <strong>"Load Sample Messy Q3 Data"</strong> to preview the automated cleaning engine.
+                </td>
+              </tr>
+            </tbody>
+            <tfoot id="cleanedTableFoot" class="bg-slate-100 border-t-2 border-slate-300 sticky bottom-0 z-10 font-bold text-slate-900 hidden">
+              <tr>
+                <td colspan="5" class="px-3 py-2.5 text-left uppercase tracking-wider text-[11px] text-slate-700">
+                  Filtered Selection Total (<span id="tfootDealCount">0</span> Deals)
+                </td>
+                <td id="tfootQtyTotal" class="px-3 py-2.5 text-right font-mono text-slate-800">0</td>
+                <td colspan="3" class="px-3 py-2.5 text-right text-[11px] text-slate-500 font-medium">Total Value (AED):</td>
+                <td id="tfootAedTotal" class="px-3 py-2.5 text-right font-mono text-sm text-blue-700">0.00</td>
+                <td colspan="2" class="px-3 py-2.5 text-left text-[11px] text-slate-500 font-normal">Updates dynamically with filters</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: SUMMARY BREAKDOWN -->
+      <div id="panel-summary" class="tab-panel hidden p-6 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Monthly Summary -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider">Monthly Revenue Breakdown (AED)</div>
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold">
+                <tr>
+                  <th class="px-4 py-2.5 text-left">Month</th>
+                  <th class="px-4 py-2.5 text-right">Deals</th>
+                  <th class="px-4 py-2.5 text-right">Won Deals</th>
+                  <th class="px-4 py-2.5 text-right">Total Pipeline</th>
+                  <th class="px-4 py-2.5 text-right">Won Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="summaryMonthBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Sales Rep Summary -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider">Sales Rep Performance (AED)</div>
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold">
+                <tr>
+                  <th class="px-4 py-2.5 text-left">Sales Rep</th>
+                  <th class="px-4 py-2.5 text-right">Deals</th>
+                  <th class="px-4 py-2.5 text-right">Won Deals</th>
+                  <th class="px-4 py-2.5 text-right">Total Pipeline</th>
+                  <th class="px-4 py-2.5 text-right">Won Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="summaryRepBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Product Summary -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider">Product Revenue Share (AED)</div>
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold">
+                <tr>
+                  <th class="px-4 py-2.5 text-left">Product</th>
+                  <th class="px-4 py-2.5 text-right">Deals</th>
+                  <th class="px-4 py-2.5 text-right">Units</th>
+                  <th class="px-4 py-2.5 text-right">Total Pipeline</th>
+                  <th class="px-4 py-2.5 text-right">Won Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="summaryProductBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Customer Summary -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider">Customer Account Summary (AED)</div>
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold">
+                <tr>
+                  <th class="px-4 py-2.5 text-left">Customer</th>
+                  <th class="px-4 py-2.5 text-right">Deals</th>
+                  <th class="px-4 py-2.5 text-right">Won Deals</th>
+                  <th class="px-4 py-2.5 text-right">Total Pipeline</th>
+                  <th class="px-4 py-2.5 text-right">Won Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="summaryCustomerBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CLEANING AUDIT LOG -->
+      <div id="panel-audit" class="tab-panel hidden">
+        <div class="overflow-x-auto max-h-[520px]">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-900 text-white sticky top-0 z-10">
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold uppercase tracking-wider w-24">Raw Row</th>
+                <th class="px-4 py-3 text-left font-semibold uppercase tracking-wider w-44">Action Type</th>
+                <th class="px-4 py-3 text-left font-semibold uppercase tracking-wider">Details / Reason</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody" class="divide-y divide-slate-100 bg-white">
+              <tr>
+                <td colspan="3" class="px-6 py-10 text-center text-slate-400">No audit entries yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-3.5 px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+    Sales Excel Cleaner &amp; Standardization Studio &bull; 100% Free &amp; Open-Source Client-Side Engine (SheetJS + Chart.js)
+  </footer>
+
+  <script>
+    // ============================================================================
+    // 1. DETERMINISTIC CLEANING ENGINE & STATE
+    // ============================================================================
+    let currentRawRows = null;
+    let currentFileName = "sales_export.xlsx";
+    let cleanedRecords = [];
+    let currentFilteredRecords = [];
+    let auditLogs = [];
+    let sortState = { key: "date", dir: "asc" };
+    let chartInstances = {
+      statusValue: null,
+      statusCount: null,
+      repPerf: null,
+      productRevenue: null
+    };
+
+    const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const SHORT_MONTHS = {
+      jan: 1, january: 1,
+      feb: 2, february: 2,
+      mar: 3, march: 3,
+      apr: 4, april: 4,
+      may: 5,
+      jun: 6, june: 6,
+      jul: 7, july: 7,
+      aug: 8, august: 8,
+      sep: 9, sept: 9, september: 9,
+      oct: 10, october: 10,
+      nov: 11, november: 11,
+      dec: 12, december: 12
+    };
+
+    function showToast(msg, type = "info") {
+      const banner = document.getElementById("toastBanner");
+      const box = document.getElementById("toastBox");
+      const text = document.getElementById("toastMessage");
+      banner.classList.remove("hidden");
+      text.textContent = msg;
+      box.className = "rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between shadow-sm border ";
+      if (type === "error") {
+        box.className += "bg-rose-50 text-rose-800 border-rose-200";
+      } else if (type === "success") {
+        box.className += "bg-emerald-50 text-emerald-800 border-emerald-200";
+      } else {
+        box.className += "bg-blue-50 text-blue-800 border-blue-200";
+      }
+    }
+
+    function fmtNum(val) {
+      return Number(val || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtMonthLabel(ym) {
+      if (!ym || !ym.includes("-")) return ym || "Unknown";
+      const [y, m] = ym.split("-");
+      const idx = parseInt(m, 10) - 1;
+      return `${MONTH_NAMES[idx] || m} ${y}`;
+    }
+
+    // Parse dates into YYYY-MM-DD supporting Excel serials, DD/MM/YYYY, D Mon YY, Month D, YYYY, and ISO
+    function normalizeDate(rawVal, preferDMY = true) {
+      if (rawVal === null || rawVal === undefined || String(rawVal).trim() === "") return null;
+
+      // Excel Serial Date Number
+      if (typeof rawVal === "number" && rawVal > 20000 && rawVal < 90000) {
+        const utcDays = Math.floor(rawVal - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(d.getTime())) {
+          return d.toISOString().slice(0, 10);
+        }
+      }
+
+      const str = String(rawVal).trim();
+
+      // Pure numeric string representing Excel serial
+      if (/^\d{5}(\.\d+)?$/.test(str)) {
+        const num = parseFloat(str);
+        const utcDays = Math.floor(num - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(d.getTime())) {
+          return d.toISOString().slice(0, 10);
+        }
+      }
+
+      // ISO YYYY-MM-DD or YYYY/MM/DD
+      let m = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (m) {
+        const y = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10);
+        const da = parseInt(m[3], 10);
+        return `${y}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+      }
+
+      // Numeric Slash or Dash: DD/MM/YYYY or DD-MM-YY
+      m = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+      if (m) {
+        let p1 = parseInt(m[1], 10);
+        let p2 = parseInt(m[2], 10);
+        let y = parseInt(m[3], 10);
+        if (y < 100) y += 2000;
+        let day, month;
+        if (preferDMY) {
+          day = p1;
+          month = p2;
+          if (month > 12 && day <= 12) [day, month] = [month, day];
+        } else {
+          month = p1;
+          day = p2;
+          if (month > 12 && day <= 12) [day, month] = [month, day];
+        }
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+      }
+
+      // D Mon YY or D Month YYYY (e.g., "14 Jul 26" or "14 July 2026")
+      m = str.match(/^(\d{1,2})[\s-]+([A-Za-z]+)[\s,-]+(\d{2,4})$/);
+      if (m) {
+        const day = parseInt(m[1], 10);
+        const month = SHORT_MONTHS[m[2].toLowerCase()];
+        let y = parseInt(m[3], 10);
+        if (y < 100) y += 2000;
+        if (month && day >= 1 && day <= 31) {
+          return `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+      }
+
+      // Month D, YYYY (e.g., "July 14, 2026" or "Jul 14 2026")
+      m = str.match(/^([A-Za-z]+)[\s.]+(\d{1,2})[\s,]+(\d{2,4})$/);
+      if (m) {
+        const month = SHORT_MONTHS[m[1].toLowerCase()];
+        const day = parseInt(m[2], 10);
+        let y = parseInt(m[3], 10);
+        if (y < 100) y += 2000;
+        if (month && day >= 1 && day <= 31) {
+          return `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+      }
+
+      return null;
+    }
+
+    // Parse monetary amount + currency ("AED 12,500", "AED3.8k", "$2,000.00", "6,000 USD", bare numbers)
+    function parseCurrencyAmount(rawVal, defaultCurrency = "AED") {
+      if (rawVal === null || rawVal === undefined) return null;
+      if (typeof rawVal === "number" && !isNaN(rawVal)) {
+        return { amount: rawVal, currency: defaultCurrency };
+      }
+      const s = String(rawVal).trim();
+      if (!s) return null;
+
+      // Reject pure text strings without digits
+      if (!/\d/.test(s)) return null;
+      // Reject date-like strings or obvious notes containing words
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+
+      let currency = defaultCurrency;
+      if (/(\$|USD)/i.test(s)) {
+        currency = "USD";
+      } else if (/AED/i.test(s)) {
+        currency = "AED";
+      }
+
+      // Check for 'k' multiplier like 3.8k or AED3.8k
+      const kMatch = s.match(/^(?:AED|USD|\$)?\s*([+-]?\d+(?:[.,]\d+)?)\s*k\s*(?:AED|USD|\$)?$/i);
+      if (kMatch) {
+        const base = parseFloat(kMatch[1].replace(/,/g, ""));
+        if (!isNaN(base)) return { amount: base * 1000, currency };
+      }
+
+      // Standard numeric extraction allowing currency prefix/suffix
+      const numMatch = s.match(/^(?:AED|USD|\$)?\s*([+-]?\d[\d,]*(?:\.\d+)?)\s*(?:AED|USD|\$)?$/i);
+      if (numMatch) {
+        const num = parseFloat(numMatch[1].replace(/,/g, ""));
+        if (!isNaN(num)) return { amount: num, currency };
+      }
+
+      return null;
+    }
+
+    // Canonical Entity Standardizers
+    function standardizeCustomer(raw) {
+      const s = String(raw || "").trim().replace(/\s+/g, " ");
+      const low = s.toLowerCase();
+      if (low.includes("blue dune")) return "Blue Dune Fabrication";
+      if (low.includes("falcon ridge")) return "Falcon Ridge Contracting";
+      if (low.includes("harbour line") || low.includes("harbor line")) return "Harbour Line Engineering";
+      if (low.includes("meridian")) return "Meridian Frameworks";
+      if (low.includes("northgate")) return "Northgate Steel LLC";
+      if (low.includes("oasis point")) return "Oasis Point Builders LLC";
+      if (low.includes("redrock") || low.includes("red rock")) return "Redrock Detailing Co.";
+      if (low.includes("sandstone")) return "Sandstone Structures Ltd";
+      return s || "Unknown Customer";
+    }
+
+    function standardizeRep(raw) {
+      const s = String(raw || "").trim().replace(/\s+/g, " ");
+      const low = s.toLowerCase();
+      if (low.includes("daniel") || low === "d. costa" || low === "dc") return "Daniel Costa";
+      if (low.includes("omar") || low === "o. haddad" || low === "oh") return "Omar Haddad";
+      if (low.includes("priya") || low === "p. nair" || low === "pn") return "Priya Nair";
+      if (low.includes("sara") || low === "s. khan" || low === "sk") return "Sara Khan";
+      return s || "Unassigned";
+    }
+
+    function standardizeProduct(raw) {
+      const s = String(raw || "").trim().replace(/\s+/g, " ");
+      const low = s.toLowerCase();
+      if (low.includes("pro")) return "Pro License";
+      if (low.includes("team")) return "Team License";
+      if (low.includes("support")) return "Support Plan";
+      if (low.includes("train")) return "Training Day";
+      return s || "Standard Item";
+    }
+
+    function standardizeStatus(raw) {
+      const s = String(raw || "").trim().replace(/\s+/g, " ");
+      const low = s.toLowerCase();
+      if (low.includes("won")) return "Won";
+      if (low.includes("lost")) return "Lost";
+      if (low.includes("pend")) return "Pending";
+      if (low.includes("prog")) return "In Progress";
+      if (low.includes("open")) return "Open";
+      return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "Open";
+    }
+
+    function parseQuantity(raw) {
+      if (typeof raw === "number" && !isNaN(raw)) return Math.max(1, Math.round(raw));
+      const m = String(raw || "").match(/(\d+)/);
+      return m ? Math.max(1, parseInt(m[1], 10)) : 1;
+    }
+
+    function statusBadgeHtml(status) {
+      const st = status.toLowerCase();
+      if (st === "won") return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Won</span>`;
+      if (st === "lost") return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Lost</span>`;
+      if (st === "pending") return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>`;
+      if (st === "in progress") return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">In Progress</span>`;
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">${status}</span>`;
+    }
+
+    // Core Pipeline Execution
+    function runCleaningPipeline(rawRows) {
+      if (!rawRows || !rawRows.length) return;
+      currentRawRows = rawRows;
+
+      const fxRate = parseFloat(document.getElementById("fxRateInput").value) || 3.6725;
+      const defaultCurrency = document.getElementById("defaultCurrencySelect").value || "AED";
+      const preferDMY = document.getElementById("dateOrderSelect").value === "DMY";
+      const dropSubtotals = document.getElementById("chkDropSubtotals").checked;
+      const dropExactDupes = document.getElementById("chkDropExactDupes").checked;
+      const fixSwapped = document.getElementById("chkFixSwapped").checked;
+
+      cleanedRecords = [];
+      auditLogs = [];
+
+      // 1. Auto-detect Header Row
+      let headerIdx = 0;
+      let colMap = { date: 0, customer: 1, rep: 2, product: 3, qty: 4, amount: 5, status: 6, notes: 7 };
+
+      for (let i = 0; i < Math.min(20, rawRows.length); i++) {
+        const row = rawRows[i] || [];
+        const normalizedCells = row.map(c => String(c || "").trim().toLowerCase());
+        if (normalizedCells.includes("date") && (normalizedCells.includes("customer") || normalizedCells.includes("client")) && normalizedCells.includes("amount")) {
+          headerIdx = i;
+          normalizedCells.forEach((cell, cIdx) => {
+            if (cell.includes("date")) colMap.date = cIdx;
+            else if (cell.includes("cust") || cell.includes("client")) colMap.customer = cIdx;
+            else if (cell.includes("rep") || cell.includes("owner")) colMap.rep = cIdx;
+            else if (cell.includes("prod") || cell.includes("item")) colMap.product = cIdx;
+            else if (cell.includes("qty") || cell.includes("quant")) colMap.qty = cIdx;
+            else if (cell.includes("amount") || cell.includes("value") || cell.includes("price")) colMap.amount = cIdx;
+            else if (cell.includes("status") || cell.includes("stage")) colMap.status = cIdx;
+            else if (cell.includes("note") || cell.includes("comment")) colMap.notes = cIdx;
+          });
+          if (i > 0) {
+            auditLogs.push({ rowNum: `1–${i}`, action: "Banner Removed", detail: `Skipped ${i} title/banner row(s) above header on Row ${i + 1}.` });
+          }
+          break;
+        }
+      }
+
+      const seenExactFingerprints = new Set();
+      let removedCount = 0;
+      let repairedSwapCount = 0;
+
+      for (let r = headerIdx + 1; r < rawRows.length; r++) {
+        const row = rawRows[r] || [];
+        const excelRowNum = r + 1;
+
+        // Check blank row
+        const nonEmptyCells = row.filter(c => c !== null && c !== undefined && String(c).trim() !== "");
+        if (nonEmptyCells.length === 0) {
+          removedCount++;
+          auditLogs.push({ rowNum: excelRowNum, action: "Blank Row Dropped", detail: "Removed empty separator row." });
+          continue;
+        }
+
+        const rawDate = row[colMap.date];
+        const rawCustomer = row[colMap.customer];
+        const rawRep = row[colMap.rep];
+        const rawProduct = row[colMap.product];
+        const rawQty = row[colMap.qty];
+        let rawAmount = row[colMap.amount];
+        const rawStatus = row[colMap.status];
+        let rawNotes = row[colMap.notes];
+
+        const rowJoined = row.map(c => String(c || "").trim()).join(" ");
+
+        // Check repeated header row
+        if (String(rawDate || "").trim().toLowerCase() === "date" && String(rawCustomer || "").trim().toLowerCase().includes("cust")) {
+          removedCount++;
+          auditLogs.push({ rowNum: excelRowNum, action: "Repeated Header Dropped", detail: "Removed mid-table repeated column header row." });
+          continue;
+        }
+
+        // Check hardcoded subtotal row
+        if (dropSubtotals && /subtotal/i.test(rowJoined)) {
+          removedCount++;
+          auditLogs.push({ rowNum: excelRowNum, action: "Subtotal Dropped", detail: `Removed hardcoded subtotal row: "${rowJoined.slice(0, 65)}..."` });
+          continue;
+        }
+
+        // Check exact duplicate row
+        const exactFingerprint = JSON.stringify([rawDate, rawCustomer, rawRep, rawProduct, rawQty, rawAmount, rawStatus, rawNotes].map(v => String(v ?? "").trim()));
+        if (dropExactDupes && seenExactFingerprints.has(exactFingerprint)) {
+          removedCount++;
+          auditLogs.push({ rowNum: excelRowNum, action: "Exact Duplicate Dropped", detail: `Removed exact duplicate entry for ${rawCustomer} (${rawDate}).` });
+          continue;
+        }
+        seenExactFingerprints.add(exactFingerprint);
+
+        // Parse Date
+        const isoDate = normalizeDate(rawDate, preferDMY);
+        if (!isoDate) {
+          removedCount++;
+          auditLogs.push({ rowNum: excelRowNum, action: "Invalid Row Dropped", detail: `Could not parse valid date from "${rawDate}".` });
+          continue;
+        }
+
+        // Check Swapped Amount & Notes
+        let parsedMoney = parseCurrencyAmount(rawAmount, defaultCurrency);
+        if (!parsedMoney && fixSwapped) {
+          const notesAsMoney = parseCurrencyAmount(rawNotes, defaultCurrency);
+          if (notesAsMoney) {
+            const tempText = String(rawAmount || "").trim();
+            rawAmount = rawNotes;
+            rawNotes = tempText;
+            parsedMoney = notesAsMoney;
+            repairedSwapCount++;
+            auditLogs.push({
+              rowNum: excelRowNum,
+              action: "Swapped Columns Fixed",
+              detail: `Moved monetary value (${rawAmount}) from Notes into Amount, and moved comment ("${rawNotes}") to Notes.`
+            });
+          }
+        }
+
+        const origAmount = parsedMoney ? parsedMoney.amount : 0;
+        const currency = parsedMoney ? parsedMoney.currency : defaultCurrency;
+        const appliedFx = currency === "USD" ? fxRate : 1;
+        const amountAed = Math.round(origAmount * appliedFx * 100) / 100;
+
+        cleanedRecords.push({
+          date: isoDate,
+          monthKey: isoDate.slice(0, 7),
+          customer: standardizeCustomer(rawCustomer),
+          rep: standardizeRep(rawRep),
+          product: standardizeProduct(rawProduct),
+          qty: parseQuantity(rawQty),
+          origAmount,
+          currency,
+          fxRate: appliedFx,
+          amountAed,
+          status: standardizeStatus(rawStatus),
+          notes: String(rawNotes || "").trim()
+        });
+      }
+
+      // Update Global KPI Cards
+      const totalPipeline = cleanedRecords.reduce((s, r) => s + r.amountAed, 0);
+      const wonDeals = cleanedRecords.filter(r => r.status === "Won");
+      const wonRevenue = wonDeals.reduce((s, r) => s + r.amountAed, 0);
+      const winRate = cleanedRecords.length ? (wonDeals.length / cleanedRecords.length) * 100 : 0;
+
+      document.getElementById("kpiCleanDeals").textContent = cleanedRecords.length.toLocaleString();
+      document.getElementById("kpiRowsRemoved").textContent = `${removedCount} noisy/duplicate rows removed`;
+      document.getElementById("kpiTotalPipeline").textContent = fmtNum(totalPipeline);
+      document.getElementById("kpiWonRevenue").textContent = fmtNum(wonRevenue);
+      document.getElementById("kpiWonDealsSub").textContent = `${wonDeals.length} won deals closed`;
+      document.getElementById("kpiWinRate").textContent = `${winRate.toFixed(1)}%`;
+      document.getElementById("kpiRepairsSub").textContent = `${repairedSwapCount} swapped columns repaired`;
+
+      document.getElementById("tabCountCleaned").textContent = cleanedRecords.length;
+      document.getElementById("tabCountAudit").textContent = auditLogs.length;
+
+      document.getElementById("btnDownloadExcel").disabled = cleanedRecords.length === 0;
+      document.getElementById("btnDownloadFiltered").disabled = cleanedRecords.length === 0;
+
+      populateFilterDropdowns();
+      applyFiltersAndRender();
+      renderSummaryBreakdowns();
+      renderAuditLog();
+    }
+
+    // ============================================================================
+    // 2. MULTI-DIMENSION FILTERING, SORTING & REAL-TIME FILTERED TOTALS
+    // ============================================================================
+    function populateFilterDropdowns() {
+      const months = [...new Set(cleanedRecords.map(r => r.monthKey))].sort();
+      const statuses = [...new Set(cleanedRecords.map(r => r.status))].sort();
+      const reps = [...new Set(cleanedRecords.map(r => r.rep))].sort();
+      const products = [...new Set(cleanedRecords.map(r => r.product))].sort();
+      const customers = [...new Set(cleanedRecords.map(r => r.customer))].sort();
+
+      const monthOpts = `<option value="ALL">All Months</option>` + months.map(m => `<option value="${m}">${fmtMonthLabel(m)}</option>`).join("");
+      document.getElementById("filterMonth").innerHTML = monthOpts;
+      document.getElementById("visualMonthQuickSelect").innerHTML = monthOpts;
+
+      document.getElementById("filterStatus").innerHTML = `<option value="ALL">All Statuses</option>` + statuses.map(s => `<option value="${s}">${s}</option>`).join("");
+      document.getElementById("filterRep").innerHTML = `<option value="ALL">All Reps</option>` + reps.map(r => `<option value="${r}">${r}</option>`).join("");
+      document.getElementById("filterProduct").innerHTML = `<option value="ALL">All Products</option>` + products.map(p => `<option value="${p}">${p}</option>`).join("");
+      document.getElementById("filterCustomer").innerHTML = `<option value="ALL">All Customers</option>` + customers.map(c => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function getFilteredRecords() {
+      const searchQ = document.getElementById("searchInput").value.trim().toLowerCase();
+      const fMonth = document.getElementById("filterMonth").value;
+      const fStatus = document.getElementById("filterStatus").value;
+      const fRep = document.getElementById("filterRep").value;
+      const fProduct = document.getElementById("filterProduct").value;
+      const fCustomer = document.getElementById("filterCustomer").value;
+      const fCurrency = document.getElementById("filterCurrency").value;
+
+      const filtered = cleanedRecords.filter(r => {
+        if (fMonth !== "ALL" && r.monthKey !== fMonth) return false;
+        if (fStatus !== "ALL" && r.status !== fStatus) return false;
+        if (fRep !== "ALL" && r.rep !== fRep) return false;
+        if (fProduct !== "ALL" && r.product !== fProduct) return false;
+        if (fCustomer !== "ALL" && r.customer !== fCustomer) return false;
+        if (fCurrency !== "ALL" && r.currency !== fCurrency) return false;
+        if (searchQ) {
+          const hay = `${r.date} ${r.customer} ${r.rep} ${r.product} ${r.status} ${r.notes} ${r.origAmount} ${r.amountAed}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const valA = a[sortState.key];
+        const valB = b[sortState.key];
+        let cmp = 0;
+        if (typeof valA === "number" && typeof valB === "number") {
+          cmp = valA - valB;
+        } else {
+          cmp = String(valA || "").localeCompare(String(valB || ""));
+        }
+        return sortState.dir === "asc" ? cmp : -cmp;
+      });
+
+      return filtered;
+    }
+
+    function applyFiltersAndRender() {
+      const fMonth = document.getElementById("filterMonth").value;
+      const visualMonthSel = document.getElementById("visualMonthQuickSelect");
+      if (visualMonthSel.value !== fMonth) {
+        visualMonthSel.value = fMonth;
+      }
+
+      const fStatus = document.getElementById("filterStatus").value;
+      document.querySelectorAll(".status-pill").forEach(pill => {
+        if (pill.getAttribute("data-status-pill") === fStatus) {
+          pill.classList.add("ring-2", "ring-offset-1", "ring-blue-500");
+        } else {
+          pill.classList.remove("ring-2", "ring-offset-1", "ring-blue-500");
+        }
+      });
+
+      currentFilteredRecords = getFilteredRecords();
+      renderCleanedTable(currentFilteredRecords);
+      updateFilteredTotals(currentFilteredRecords);
+      renderReactiveCharts();
+    }
+
+    function updateFilteredTotals(filtered) {
+      const totalAed = filtered.reduce((sum, r) => sum + r.amountAed, 0);
+      const totalUnits = filtered.reduce((sum, r) => sum + r.qty, 0);
+      const wonAed = filtered.filter(r => r.status === "Won").reduce((sum, r) => sum + r.amountAed, 0);
+      const lostAed = filtered.filter(r => r.status === "Lost").reduce((sum, r) => sum + r.amountAed, 0);
+
+      document.getElementById("filteredCountBadge").textContent = `${filtered.length} of ${cleanedRecords.length} deals`;
+      document.getElementById("filteredUnitsBadge").textContent = totalUnits.toLocaleString();
+      document.getElementById("filteredWonBadge").textContent = `${fmtNum(wonAed)} AED`;
+      document.getElementById("filteredLostBadge").textContent = `${fmtNum(lostAed)} AED`;
+      document.getElementById("filteredTotalAmountAed").textContent = `${fmtNum(totalAed)} AED`;
+
+      const tfoot = document.getElementById("cleanedTableFoot");
+      if (filtered.length > 0) {
+        tfoot.classList.remove("hidden");
+        document.getElementById("tfootDealCount").textContent = filtered.length;
+        document.getElementById("tfootQtyTotal").textContent = totalUnits.toLocaleString();
+        document.getElementById("tfootAedTotal").textContent = fmtNum(totalAed);
+      } else {
+        tfoot.classList.add("hidden");
+      }
+    }
+
+    function renderCleanedTable(filtered = currentFilteredRecords) {
+      const tbody = document.getElementById("cleanedTableBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="12" class="px-6 py-10 text-center text-slate-400">No matching records found for the active filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => `
+        <tr class="hover:bg-blue-50/40 transition">
+          <td class="px-3 py-2 text-slate-400 font-mono">${idx + 1}</td>
+          <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${r.date}</td>
+          <td class="px-3 py-2 font-medium text-slate-900 whitespace-nowrap">${r.customer}</td>
+          <td class="px-3 py-2 text-slate-700 whitespace-nowrap">${r.rep}</td>
+          <td class="px-3 py-2 text-slate-700 whitespace-nowrap">${r.product}</td>
+          <td class="px-3 py-2 text-right font-mono text-slate-700">${r.qty}</td>
+          <td class="px-3 py-2 text-right font-mono text-slate-700">${fmtNum(r.origAmount)}</td>
+          <td class="px-3 py-2 text-center">
+            <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${r.currency === 'USD' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}">${r.currency}</span>
+          </td>
+          <td class="px-3 py-2 text-right font-mono text-slate-500">${r.fxRate.toFixed(4)}</td>
+          <td class="px-3 py-2 text-right font-mono font-semibold text-slate-900">${fmtNum(r.amountAed)}</td>
+          <td class="px-3 py-2 text-center whitespace-nowrap">${statusBadgeHtml(r.status)}</td>
+          <td class="px-3 py-2 text-slate-500 max-w-xs truncate" title="${r.notes}">${r.notes || "—"}</td>
+        </tr>
+      `).join("");
+    }
+
+    // ============================================================================
+    // 3. MONTH-REACTIVE VISUALS (CHART.JS)
+    // ============================================================================
+    function renderReactiveCharts() {
+      if (typeof Chart === "undefined") return;
+
+      const fMonth = document.getElementById("filterMonth").value;
+      const fRep = document.getElementById("filterRep").value;
+      const fProduct = document.getElementById("filterProduct").value;
+      const fCustomer = document.getElementById("filterCustomer").value;
+      const fCurrency = document.getElementById("filterCurrency").value;
+
+      // Apply month & dimension filters (keeping Status un-filtered in status breakdown charts so Won vs Lost comparison remains visible for the selected month)
+      const scopeRecords = cleanedRecords.filter(r => {
+        if (fMonth !== "ALL" && r.monthKey !== fMonth) return false;
+        if (fRep !== "ALL" && r.rep !== fRep) return false;
+        if (fProduct !== "ALL" && r.product !== fProduct) return false;
+        if (fCustomer !== "ALL" && r.customer !== fCustomer) return false;
+        if (fCurrency !== "ALL" && r.currency !== fCurrency) return false;
+        return true;
+      });
+
+      const scopeLabel = fMonth === "ALL" ? "All Months" : fmtMonthLabel(fMonth);
+      document.getElementById("visualScopeBadge").textContent = `${scopeLabel} • ${scopeRecords.length} Deals`;
+      document.getElementById("chartStatusSubtitle").textContent = scopeLabel;
+
+      const statusOrder = ["Won", "Lost", "Pending", "In Progress", "Open"];
+      const statusColors = {
+        "Won": "#10b981",
+        "Lost": "#f43f5e",
+        "Pending": "#f59e0b",
+        "In Progress": "#3b82f6",
+        "Open": "#64748b"
+      };
+
+      const statusValues = statusOrder.map(st =>
+        scopeRecords.filter(r => r.status === st).reduce((s, r) => s + r.amountAed, 0)
+      );
+      const statusCounts = statusOrder.map(st =>
+        scopeRecords.filter(r => r.status === st).length
+      );
+
+      Object.keys(chartInstances).forEach(k => {
+        if (chartInstances[k]) {
+          chartInstances[k].destroy();
+          chartInstances[k] = null;
+        }
+      });
+
+      const onStatusChartClick = (evt, elements) => {
+        if (!elements || !elements.length) return;
+        const clickedStatus = statusOrder[elements[0].index];
+        const statusSel = document.getElementById("filterStatus");
+        statusSel.value = statusSel.value === clickedStatus ? "ALL" : clickedStatus;
+        applyFiltersAndRender();
+      };
+
+      // Chart 1: Doughnut - Deal Value by Status (AED)
+      chartInstances.statusValue = new Chart(document.getElementById("chartStatusValue").getContext("2d"), {
+        type: "doughnut",
+        data: {
+          labels: statusOrder,
+          datasets: [{
+            data: statusValues,
+            backgroundColor: statusOrder.map(s => statusColors[s]),
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: onStatusChartClick,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmtNum(ctx.raw)} AED` } }
+          }
+        }
+      });
+
+      // Chart 2: Bar - Deal Count by Status (Won vs Lost vs Pending)
+      chartInstances.statusCount = new Chart(document.getElementById("chartStatusCount").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: statusOrder,
+          datasets: [{
+            label: "Deals",
+            data: statusCounts,
+            backgroundColor: statusOrder.map(s => statusColors[s]),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: onStatusChartClick,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Chart 3: Grouped Bar - Sales Rep Won vs Lost (AED)
+      const reps = [...new Set(scopeRecords.map(r => r.rep))].sort();
+      const repWon = reps.map(rep => scopeRecords.filter(r => r.rep === rep && r.status === "Won").reduce((s, r) => s + r.amountAed, 0));
+      const repLost = reps.map(rep => scopeRecords.filter(r => r.rep === rep && r.status === "Lost").reduce((s, r) => s + r.amountAed, 0));
+
+      chartInstances.repPerf = new Chart(document.getElementById("chartRepPerformance").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: reps.map(r => r.split(" ")[0]),
+          datasets: [
+            { label: "Won (AED)", data: repWon, backgroundColor: "#10b981", borderRadius: 4 },
+            { label: "Lost (AED)", data: repLost, backgroundColor: "#f43f5e", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: {
+            y: { beginAtZero: true, ticks: { font: { size: 10 } } },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Chart 4: Horizontal Stacked Bar - Product Revenue (AED)
+      const products = [...new Set(scopeRecords.map(r => r.product))].sort();
+      const prodWon = products.map(p => scopeRecords.filter(r => r.product === p && r.status === "Won").reduce((s, r) => s + r.amountAed, 0));
+      const prodOther = products.map(p => scopeRecords.filter(r => r.product === p && r.status !== "Won").reduce((s, r) => s + r.amountAed, 0));
+
+      chartInstances.productRevenue = new Chart(document.getElementById("chartProductRevenue").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: products,
+          datasets: [
+            { label: "Won (AED)", data: prodWon, backgroundColor: "#2563eb", borderRadius: 4 },
+            { label: "Open/Other (AED)", data: prodOther, backgroundColor: "#cbd5e1", borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: {
+            x: { stacked: true, beginAtZero: true, ticks: { font: { size: 10 } } },
+            y: { stacked: true, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // ============================================================================
+    // 4. SUMMARY BREAKDOWN TABLES & AUDIT LOG RENDERING
+    // ============================================================================
+    function renderSummaryBreakdowns() {
+      // Monthly
+      const monthKeys = [...new Set(cleanedRecords.map(r => r.monthKey))].sort();
+      document.getElementById("summaryMonthBody").innerHTML = monthKeys.map(mk => {
+        const rows = cleanedRecords.filter(r => r.monthKey === mk);
+        const won = rows.filter(r => r.status === "Won");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-semibold text-slate-900">${fmtMonthLabel(mk)}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${rows.length}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${won.length}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${fmtNum(rows.reduce((s, r) => s + r.amountAed, 0))}</td>
+            <td class="px-4 py-2.5 text-right font-mono font-semibold text-emerald-700">${fmtNum(won.reduce((s, r) => s + r.amountAed, 0))}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Reps
+      const reps = [...new Set(cleanedRecords.map(r => r.rep))].sort();
+      document.getElementById("summaryRepBody").innerHTML = reps.map(rep => {
+        const rows = cleanedRecords.filter(r => r.rep === rep);
+        const won = rows.filter(r => r.status === "Won");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-semibold text-slate-900">${rep}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${rows.length}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${won.length}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${fmtNum(rows.reduce((s, r) => s + r.amountAed, 0))}</td>
+            <td class="px-4 py-2.5 text-right font-mono font-semibold text-emerald-700">${fmtNum(won.reduce((s, r) => s + r.amountAed, 0))}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Products
+      const products = [...new Set(cleanedRecords.map(r => r.product))].sort();
+      document.getElementById("summaryProductBody").innerHTML = products.map(prod => {
+        const rows = cleanedRecords.filter(r => r.product === prod);
+        const won = rows.filter(r => r.status === "Won");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-semibold text-slate-900">${prod}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${rows.length}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${rows.reduce((s, r) => s + r.qty, 0)}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${fmtNum(rows.reduce((s, r) => s + r.amountAed, 0))}</td>
+            <td class="px-4 py-2.5 text-right font-mono font-semibold text-emerald-700">${fmtNum(won.reduce((s, r) => s + r.amountAed, 0))}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Customers
+      const customers = [...new Set(cleanedRecords.map(r => r.customer))].sort();
+      document.getElementById("summaryCustomerBody").innerHTML = customers.map(cust => {
+        const rows = cleanedRecords.filter(r => r.customer === cust);
+        const won = rows.filter(r => r.status === "Won");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-semibold text-slate-900">${cust}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${rows.length}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${won.length}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${fmtNum(rows.reduce((s, r) => s + r.amountAed, 0))}</td>
+            <td class="px-4 py-2.5 text-right font-mono font-semibold text-emerald-700">${fmtNum(won.reduce((s, r) => s + r.amountAed, 0))}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderAuditLog() {
+      const tbody = document.getElementById("auditTableBody");
+      if (!auditLogs.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="px-6 py-10 text-center text-slate-400">No noisy rows or column swaps detected.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = auditLogs.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-mono text-slate-600">Row ${item.rowNum}</td>
+          <td class="px-4 py-2.5">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${item.action.includes("Fixed") ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-rose-50 text-rose-700 border border-rose-200"}">${item.action}</span>
+          </td>
+          <td class="px-4 py-2.5 text-slate-700">${item.detail}</td>
+        </tr>
+      `).join("");
+    }
+
+    // ============================================================================
+    // 5. MULTI-TAB EXCEL EXPORTS (.XLSX)
+    // ============================================================================
+    function exportCleanedWorkbook() {
+      if (!cleanedRecords.length) return;
+
+      const wb = XLSX.utils.book_new();
+      const fxRate = parseFloat(document.getElementById("fxRateInput").value) || 3.6725;
+
+      // Sheet 1: Summary
+      const monthKeys = [...new Set(cleanedRecords.map(r => r.monthKey))].sort();
+      const summaryAoa = [
+        ["SALES EXPORT CLEANED SUMMARY"],
+        ["Generated At", new Date().toISOString().slice(0, 19).replace("T", " ")],
+        ["FX Rate (1 USD to AED)", fxRate],
+        [],
+        ["Month", "Deals", "Won Deals", "Total Pipeline (AED)", "Won Revenue (AED)", "Win Rate"],
+        ...monthKeys.map(mk => {
+          const rows = cleanedRecords.filter(r => r.monthKey === mk);
+          const won = rows.filter(r => r.status === "Won");
+          const totAed = rows.reduce((s, r) => s + r.amountAed, 0);
+          const wonAed = won.reduce((s, r) => s + r.amountAed, 0);
+          return [fmtMonthLabel(mk), rows.length, won.length, totAed, wonAed, rows.length ? `${((won.length / rows.length) * 100).toFixed(1)}%` : "0.0%"];
+        }),
+        [
+          "Total Q3",
+          cleanedRecords.length,
+          cleanedRecords.filter(r => r.status === "Won").length,
+          cleanedRecords.reduce((s, r) => s + r.amountAed, 0),
+          cleanedRecords.filter(r => r.status === "Won").reduce((s, r) => s + r.amountAed, 0),
+          `${((cleanedRecords.filter(r => r.status === "Won").length / cleanedRecords.length) * 100).toFixed(1)}%`
+        ]
+      ];
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryAoa);
+      wsSummary["!cols"] = [{ wch: 22 }, { wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 22 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Summary");
+
+      // Sheet 2: Cleaned Data with live FX/AED formulas
+      const cleanAoa = [
+        ["Date", "Customer", "Sales Rep", "Product", "Qty", "Original Amount", "Currency", "FX Rate (to AED)", "Amount (AED)", "Status", "Notes"]
+      ];
+      cleanedRecords.forEach((r, i) => {
+        const excelRow = i + 2;
+        cleanAoa.push([
+          r.date,
+          r.customer,
+          r.rep,
+          r.product,
+          r.qty,
+          r.origAmount,
+          r.currency,
+          { f: `IF(G${excelRow}="USD",${fxRate},1)`, v: r.fxRate },
+          { f: `ROUND(F${excelRow}*H${excelRow},2)`, v: r.amountAed },
+          r.status,
+          r.notes
+        ]);
+      });
+      const wsClean = XLSX.utils.aoa_to_sheet(cleanAoa);
+      wsClean["!cols"] = [
+        { wch: 13 }, { wch: 26 }, { wch: 18 }, { wch: 18 }, { wch: 8 },
+        { wch: 16 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 30 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsClean, "Cleaned Data");
+
+      // Sheet 3: Cleaning Log
+      const logAoa = [
+        ["Raw Row", "Action Type", "Details"],
+        ...auditLogs.map(l => [l.rowNum, l.action, l.detail])
+      ];
+      const wsLog = XLSX.utils.aoa_to_sheet(logAoa);
+      wsLog["!cols"] = [{ wch: 14 }, { wch: 26 }, { wch: 75 }];
+      XLSX.utils.book_append_sheet(wb, wsLog, "Cleaning Log");
+
+      const baseName = currentFileName.replace(/\.(xlsx|xls|csv)$/i, "");
+      XLSX.writeFile(wb, `${baseName}_cleaned.xlsx`);
+      showToast(`Exported "${baseName}_cleaned.xlsx" with 3 sheets (Summary, Cleaned Data, Cleaning Log).`, "success");
+    }
+
+    function exportFilteredWorkbook() {
+      if (!currentFilteredRecords.length) return;
+
+      const wb = XLSX.utils.book_new();
+      const fMonth = document.getElementById("filterMonth").value;
+      const fStatus = document.getElementById("filterStatus").value;
+      const totalAed = currentFilteredRecords.reduce((s, r) => s + r.amountAed, 0);
+      const totalUnits = currentFilteredRecords.reduce((s, r) => s + r.qty, 0);
+
+      const aoa = [
+        ["FILTERED SALES EXPORT"],
+        ["Month Filter", fMonth === "ALL" ? "All Months" : fmtMonthLabel(fMonth)],
+        ["Status Filter", fStatus],
+        ["Filtered Deals Count", currentFilteredRecords.length],
+        ["Filtered Total Value (AED)", totalAed],
+        [],
+        ["Date", "Customer", "Sales Rep", "Product", "Qty", "Original Amount", "Currency", "FX Rate (to AED)", "Amount (AED)", "Status", "Notes"],
+        ...currentFilteredRecords.map(r => [
+          r.date,
+          r.customer,
+          r.rep,
+          r.product,
+          r.qty,
+          r.origAmount,
+          r.currency,
+          r.fxRate,
+          r.amountAed,
+          r.status,
+          r.notes
+        ]),
+        ["TOTAL", "", "", "", totalUnits, "", "", "", totalAed, "", ""]
+      ];
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [
+        { wch: 13 }, { wch: 26 }, { wch: 18 }, { wch: 18 }, { wch: 8 },
+        { wch: 16 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 30 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, "Filtered Deals");
+
+      const baseName = currentFileName.replace(/\.(xlsx|xls|csv)$/i, "");
+      const suffix = `${fMonth !== "ALL" ? "_" + fMonth : ""}${fStatus !== "ALL" ? "_" + fStatus.replace(/\s+/g, "") : ""}`;
+      XLSX.writeFile(wb, `${baseName}_filtered${suffix || "_view"}.xlsx`);
+      showToast(`Exported ${currentFilteredRecords.length} filtered deals (${fmtNum(totalAed)} AED) to Excel.`, "success");
+    }
+
+    // ============================================================================
+    // 6. FILE UPLOAD & SAMPLE MESSY Q3 DATASET LOADER
+    // ============================================================================
+    function handleFileUpload(file) {
+      if (!file) return;
+      currentFileName = file.name;
+      document.getElementById("fileNameLabel").textContent = `Loaded: ${file.name}`;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const aoa = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+          runCleaningPipeline(aoa);
+          showToast(`Successfully parsed & cleaned "${file.name}" (${cleanedRecords.length} clean deals).`, "success");
+        } catch (err) {
+          showToast(`Error reading file: ${err.message}`, "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function loadSampleMessyData() {
+      currentFileName = "sales_export_messy_Q3_2026.xlsx";
+      document.getElementById("fileNameLabel").textContent = "Loaded: Sample Messy Q3 2026 Export (with subtotals, swaps & duplicates)";
+
+      const sampleRawAoa = [
+        ["Q3 2026 REGIONAL SALES EXPORT - UNCLEANED CRM DUMP"],
+        ["Note: Unlabeled amounts are AED. USD pegged at 3.6725."],
+        [],
+        ["Date", "Customer", "Rep", "Product", "Qty", "Amount", "Status", "Notes"],
+        [46206, "Northgate Steel LLC", "Sara Khan", "Pro License", "1", "AED 12,500", "Won", "Annual renewal signed"],
+        ["05/07/2026", "blue dune fabrication", "Daniel Costa", "Team License", "2 seats", "$4,000.00", "WON", "PO #8841 received"],
+        ["08 Jul 26", "Meridian Frameworks", "Priya Nair", "Support Plan", "1", "AED3.8k", "Won", "24/7 SLA tier"],
+        ["July 10, 2026", "Falcon Ridge Contracting", "Omar Haddad", "Training (1 day)", "2 days", "6,500", "Lost", "Budget deferred to Q4"],
+        ["12/07/2026", "Meridian Frameworks", "Daniel Costa", "PRO lic.", "x1", "12,500.00 AED", "Closed - Won", "Expansion seat"],
+        ["12/07/2026", "Meridian Frameworks", "Daniel Costa", "PRO lic.", "x1", "12,500.00 AED", "Closed - Won", "Expansion seat"],
+        ["15/07/2026", "Oasis Point Builders LLC", "Sara Khan", "Team License", "3", "sent quote v2", "Pending", "USD 5,200"],
+        ["19/07/2026", "Harbour Line Engineering", "Priya Nair", "Pro License", "1", "14,000", "Won", "Multi-year lock-in"],
+        ["22 Jul 26", "Redrock Detailing Co.", "Omar Haddad", "Support Plan", "1", "$1,500", "In progress", "Legal reviewing MSA"],
+        ["26/07/2026", "Sandstone Structures Ltd", "Daniel Costa", "Training Day", "1", "4,200 AED", "Won", "On-site workshop"],
+        ["Subtotal July", "", "", "", "", "83,619.50", "", "Hardcoded subtotal row"],
+        [],
+        ["Date", "Customer", "Rep", "Product", "Qty", "Amount", "Status", "Notes"],
+        ["03/08/2026", "Northgate Steel LLC", "Omar Haddad", "Team License", "4", "$7,500.00", "Won", "Phase 2 rollout"],
+        ["07 Aug 26", "Falcon Ridge Contracting", "Sara Khan", "Pro License", "2", "25,000 AED", "Won", "Signed via DocuSign"],
+        ["August 11, 2026", "Blue Dune Fabrication", "Priya Nair", "Support Plan", "1", "see email", "Open", "AED 4,500"],
+        ["15/08/2026", "Harbour Line Engineering", "Daniel Costa", "Pro License", "1", "12,500", "Lost", "Selected competitor"],
+        ["15/08/2026", "Harbour Line Engineering", "Daniel Costa", "Pro License", "1", "12,500", "Lost", "Selected competitor"],
+        ["21/08/2026", "Oasis Point Builders LLC", "Sara Khan", "Training Day", "2", "8,400 AED", "Won", "Dubai HQ session"],
+        ["27/08/2026", "Redrock Detailing Co.", "Priya Nair", "Team License", "3", "6,000 USD", "Won", "Net-30 payment terms"],
+        ["Subtotal August", "", "", "", "", "99,978.75", "", "Hardcoded subtotal row"],
+        [],
+        ["02/09/2026", "Sandstone Structures Ltd", "Daniel Costa", "Pro License", "2", "AED 24,000", "Won", "Q3 enterprise bundle"],
+        ["06 Sep 26", "Meridian Frameworks", "Omar Haddad", "Support Plan", "1", "$2,200", "Won", "Priority support"],
+        ["September 12, 2026", "Northgate Steel LLC", "Priya Nair", "Team License", "2", "18,500", "Pending", "Awaiting CFO sign-off"],
+        ["18/09/2026", "Falcon Ridge Contracting", "Sara Khan", "Training Day", "1", "call back Monday", "Lost", "3,900 AED"],
+        ["24/09/2026", "Blue Dune Fabrication", "Daniel Costa", "Pro License", "1", "USD 3,500", "Won", "Final Q3 close"],
+        ["29/09/2026", "Harbour Line Engineering", "Omar Haddad", "Team License", "3", "21,000 AED", "In Progress", "Demo completed"],
+        ["Subtotal September", "", "", "", "", "88,333.25", "", "Hardcoded subtotal row"]
+      ];
+
+      runCleaningPipeline(sampleRawAoa);
+      showToast("Loaded sample messy Q3 2026 dataset! Try selecting July 2026 and Won deals below.", "info");
+    }
+
+    // ============================================================================
+    // 7. EVENT LISTENERS
+    // ============================================================================
+    const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
+
+    fileInput.addEventListener("change", (e) => handleFileUpload(e.target.files[0]));
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("border-blue-500", "bg-blue-50/60");
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("border-blue-500", "bg-blue-50/60");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("border-blue-500", "bg-blue-50/60");
+      if (e.dataTransfer.files && e.dataTransfer.files.length) {
+        handleFileUpload(e.dataTransfer.files[0]);
+      }
+    });
+
+    document.getElementById("btnLoadSample").addEventListener("click", loadSampleMessyData);
+    document.getElementById("btnDownloadExcel").addEventListener("click", exportCleanedWorkbook);
+    document.getElementById("btnDownloadFiltered").addEventListener("click", exportFilteredWorkbook);
+
+    document.getElementById("btnReprocess").addEventListener("click", () => {
+      if (currentRawRows) {
+        runCleaningPipeline(currentRawRows);
+        showToast("Re-applied cleaning & FX rules to dataset.", "info");
+      } else {
+        showToast("Please upload a file or load sample data first.", "error");
+      }
+    });
+
+    // Filter & Search Listeners
+    ["searchInput", "filterMonth", "filterStatus", "filterRep", "filterProduct", "filterCustomer", "filterCurrency"].forEach(id => {
+      const evt = id === "searchInput" ? "input" : "change";
+      document.getElementById(id).addEventListener(evt, applyFiltersAndRender);
+    });
+
+    // Quick Month selector inside Visuals header
+    document.getElementById("visualMonthQuickSelect").addEventListener("change", (e) => {
+      document.getElementById("filterMonth").value = e.target.value;
+      applyFiltersAndRender();
+    });
+
+    // Toggle Visuals collapse/expand
+    document.getElementById("btnToggleVisuals").addEventListener("click", (e) => {
+      const body = document.getElementById("visualsBody");
+      const isHidden = body.classList.toggle("hidden");
+      e.target.textContent = isHidden ? "Show Charts" : "Hide Charts";
+    });
+
+    // Quick Status Filter Pills
+    document.querySelectorAll(".status-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        document.getElementById("filterStatus").value = pill.getAttribute("data-status-pill");
+        applyFiltersAndRender();
+      });
+    });
+
+    // Reset Filters
+    document.getElementById("btnResetFilters").addEventListener("click", () => {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("filterMonth").value = "ALL";
+      document.getElementById("filterStatus").value = "ALL";
+      document.getElementById("filterRep").value = "ALL";
+      document.getElementById("filterProduct").value = "ALL";
+      document.getElementById("filterCustomer").value = "ALL";
+      document.getElementById("filterCurrency").value = "ALL";
+      applyFiltersAndRender();
+    });
+
+    // Sortable Column Headers
+    document.querySelectorAll(".sortable-th").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.getAttribute("data-sort");
+        if (sortState.key === key) {
+          sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
+        } else {
+          sortState.key = key;
+          sortState.dir = "asc";
+        }
+        document.querySelectorAll(".sortable-th .sort-indicator").forEach(ind => {
+          ind.textContent = "⇅";
+          ind.className = "sort-indicator text-slate-500 text-[10px]";
+        });
+        const activeInd = th.querySelector(".sort-indicator");
+        activeInd.textContent = sortState.dir === "asc" ? "▲" : "▼";
+        activeInd.className = "sort-indicator text-blue-400 text-[10px]";
+        applyFiltersAndRender();
+      });
+    });
+
+    // Tab Navigation
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.classList.remove("border-blue-600", "text-blue-600");
+          b.classList.add("border-transparent", "text-slate-600");
+        });
+        btn.classList.remove("border-transparent", "text-slate-600");
+        btn.classList.add("border-blue-600", "text-blue-600");
+
+        document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.add("hidden"));
+        document.getElementById(`panel-${target}`).classList.remove("hidden");
+      });
+    });
+  </script>
+</body>
+</html>
